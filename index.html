@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intranet de Calificaciones - Secundaria 2026</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --slate-900: #0f172a; --blue-600: #2563eb; --emerald-600: #16a34a; --gray-100: #f1f5f9; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--gray-100); margin: 0; padding: 20px; color: #1e293b; }
+        .dashboard { display: grid; grid-template-columns: 320px 1fr; gap: 20px; max-width: 1600px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); box-sizing: border-box; }
+        .form-element { margin-bottom: 15px; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.85rem; text-transform: uppercase; color: #64748b; }
+        select, input, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; font-size: 0.95rem; }
+        .student-viewer { list-style: none; padding: 0; margin: 0; border: 1px solid #e2e8f0; border-radius: 6px; max-height: 280px; overflow-y: auto; }
+        .student-viewer li { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        .student-viewer li:hover { background: #f8fafc; }
+        .student-viewer li.active-student { background: #dbeafe; color: var(--blue-600); font-weight: bold; border-left: 4px solid var(--blue-600); }
+        .competencia-block { display: grid; grid-template-columns: 60px 90px 1fr; gap: 15px; align-items: start; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9; }
+        .action-bar { display: flex; gap: 10px; margin-top: 20px; }
+        .btn { flex: 1; color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 1rem; transition: background 0.2s; }
+        .btn-save { background: var(--emerald-600); }
+        .btn-pdf { background: var(--blue-600); }
+        .btn:hover { filter: brightness(0.95); }
+        
+        /* LAYOUT DE IMPRESIÓN (OCULTO EN LA WEB) */
+        #boleta-render-engine { display: none; background: white; color: black; }
+        .a4-page { width: 210mm; height: 297mm; padding: 20mm; box-sizing: border-box; page-break-after: always; position: relative; font-size: 11px; }
+        .document-title { text-align: center; margin-bottom: 15px; font-size: 1.4rem; font-weight: bold; border-bottom: 2px solid #000; padding-bottom: 5px; }
+        .meta-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-bottom: 15px; font-size: 0.9rem; gap: 10px; }
+        .matrix-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .matrix-table th, .matrix-table td { border: 1px solid #000; padding: 5px; text-align: left; vertical-align: top; }
+        .matrix-table th { background-color: #eaeff5; font-weight: bold; text-align: center; }
+        .center-text { text-align: center !important; font-weight: bold; }
+        .footer-signatures { display: flex; justify-content: space-around; margin-top: 50px; text-align: center; }
+        .signature-line { width: 200px; border-bottom: 1px solid #000; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    <div class="card">
+        <h3>Parámetros</h3>
+        <div class="form-element">
+            <label>Grado y Sección (Secundaria)</label>
+            <select id="ui-aula" onchange="actualizarListaEstudiantes()">
+                <option value="">Seleccione Aula...</option>
+                <optgroup label="1ro Secundaria">
+                    <option value="1-A">1ro Secundaria - A</option>
+                    <option value="1-B">1ro Secundaria - B</option>
+                    <option value="1-C">1ro Secundaria - C</option>
+                    <option value="1-D">1ro Secundaria - D</option>
+                </optgroup>
+                <optgroup label="2do Secundaria">
+                    <option value="2-A">2do Secundaria - A</option>
+                    <option value="2-B">2do Secundaria - B</option>
+                    <option value="2-C">2do Secundaria - C</option>
+                    <option value="2-D">2do Secundaria - D</option>
+                </optgroup>
+                <optgroup label="3ro Secundaria">
+                    <option value="3-A">3ro Secundaria - A</option>
+                    <option value="3-B">3ro Secundaria - B</option>
+                    <option value="3-C">3ro Secundaria - C</option>
+                </optgroup>
+                <optgroup label="4to Secundaria">
+                    <option value="4-A">4to Secundaria - A</option>
+                    <option value="4-B">4to Secundaria - B</option>
+                    <option value="4-C">4to Secundaria - C</option>
+                </optgroup>
+                <optgroup label="5to Secundaria">
+                    <option value="5-A">5to Secundaria - A</option>
+                    <option value="5-B">5to Secundaria - B</option>
+                    <option value="5-C">5to Secundaria - C</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="form-element">
+            <label>Estudiantes Registrados</label>
+            <ul id="ui-lista-alumnos" class="student-viewer"></ul>
+        </div>
+
+        <div class="form-element">
+            <label>Área Curricular</label>
+            <select id="ui-area" onchange="construirFormularioCompetencias()">
+                <option value="">Seleccione Área...</option>
+                <option value="Matemática">Matemática</option>
+                <option value="Comunicación">Comunicación</option>
+                <option value="Inglés">Inglés</option>
+                <option value="Arte y Cultura">Arte y Cultura</option>
+                <option value="Ciencias Sociales">Ciencias Sociales</option>
+                <option value="DPCC">DPCC</option>
+                <option value="Educación Física">Educación Física</option>
+                <option value="Educación Religiosa">Educación Religiosa</option>
+                <option value="Ciencia y Tecnología">Ciencia y Tecnología</option>
+                <option value="EPT">EPT (Educación para el Trabajo)</option>
+                <option value="Competencias Transversales">Competencias Transversales</option>
+                <option value="Comportamiento">Comportamiento</option>
+            </select>
+        </div>
+
+        <div class="form-element">
+            <label>Docente Responsable</label>
+            <input type="text" id="ui-profesor" placeholder="Ej. Lic. Raúl Palacios">
+        </div>
+    </div>
+
+    <div class="card">
+        <h2 id="ui-eval-header">Consola de Evaluación</h2>
+        <p style="color: #64748b;">Seleccione un estudiante de la lista izquierda y defina el área para cargar los criterios de evaluación oficial.</p>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;">
+        
+        <div id="ui-dinamico-competencias"></div>
+        
+        <div class="action-bar">
+            <button class="btn btn-save" onclick="ejecutarSincronizacionNube()">Guardar Calificaciones</button>
+            <button class="btn btn-pdf" onclick="ejecutarDescargaBoleta()">Exportar Boleta PDF</button>
+        </div>
+    </div>
+</div>
+
+<div id="boleta-render-engine">
+    <div class="a4-page" id="pdf-p1">
+        <div class="document-title">REPORTE DE PROGRESO DEL ESTUDIANTE</div>
+        <div class="meta-grid">
+            <div><strong>Estudiante:</strong> <span id="pdf-lbl-nombre">...</span></div>
+            <div><strong>DNI:</strong> <span id="pdf-lbl-dni">...</span></div>
+            <div><strong>Grado y Sección:</strong> <span id="pdf-lbl-aula">...</span></div>
+        </div>
+        <table class="matrix-table">
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Área Curricular</th>
+                    <th style="width: 8%;">Comp.</th>
+                    <th style="width: 10%;">Nota</th>
+                    <th>Conclusión Descriptiva / Logros Alcanzados</th>
+                </tr>
+            </thead>
+            <tbody id="pdf-tbody-p1"></tbody>
+        </table>
+    </div>
+
+    <div class="a4-page" id="pdf-p2">
+        <table class="matrix-table">
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Área Curricular</th>
+                    <th style="width: 8%;">Comp.</th>
+                    <th style="width: 10%;">Nota</th>
+                    <th>Conclusión Descriptiva / Logros Alcanzados</th>
+                </tr>
+            </thead>
+            <tbody id="pdf-tbody-p2"></tbody>
+        </table>
+
+        <div style="margin-top: 25px; border: 1px solid #000; padding: 10px; font-size: 0.8rem; background: #f8fafc;">
+            <strong>ESCALA CUALITATIVA NACIONAL (RVM N° 094-2020-MINEDU):</strong><br>
+            <strong>AD</strong> (Logro Destacado) | <strong>A</strong> (Logro Previsto) | <strong>B</strong> (En Proceso) | <strong>C</strong> (En Inicio)
+        </div>
+
+        <div class="footer-signatures">
+            <div>
+                <div class="signature-line"></div>
+                <p>Firma del Tutor</p>
+            </div>
+            <div>
+                <div class="signature-line"></div>
+                <p>Firma de la Dirección</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="alumnos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
