@@ -165,12 +165,12 @@ function ejecutarDescargaBoleta() {
 
         let areaIndex = 0;
         // Paginación balanceada para garantizar exactamente 2 páginas
-        for (let area en ESTRUCTURA_CURRICULAR) {
+        for (let area in ESTRUCTURA_CURRICULAR) {
             let targetTable = (areaIndex < 6) ? tbodyP1 : tbodyP2;
             let totalCompArea = Object.keys(ESTRUCTURA_CURRICULAR[area]).length;
             let firstRow = true;
 
-            for (let cod en ESTRUCTURA_CURRICULAR[area]) {
+            for (let cod in ESTRUCTURA_CURRICULAR[area]) {
                 let match = (dataCloud[area] || []).find(x => x.comp === cod);
                 let notaFinal = match ? match.nota : "-";
                 let conclusionFinal = match ? match.concl : "(No registrada por el docente)";
